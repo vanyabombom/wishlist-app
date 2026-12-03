@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material3.AlertDialog
@@ -54,19 +55,24 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.newproj.data.model.Holiday
 import com.example.newproj.data.model.WishItem
 import com.example.newproj.data.model.WishSortOption
+import com.example.newproj.notification.WishReminderService
 import com.example.newproj.ui.components.AddEditWishSheet
 import com.example.newproj.ui.components.AddHolidayDialog
 import com.example.newproj.ui.components.NearestHolidayBanner
+import com.example.newproj.ui.components.NotificationSettingsSheet
 import com.example.newproj.ui.components.WishDetailSheet
 import com.example.newproj.ui.components.WishItemCard
 import com.example.newproj.ui.components.toImageVector
@@ -77,13 +83,16 @@ import com.example.newproj.viewmodel.WishListViewModel
 @Composable
 fun WishListScreen(viewModel: WishListViewModel) {
     val state by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
     var showSearchBar by remember { mutableStateOf(false) }
     var showSortMenu by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
     var showAddHolidayDialog by remember { mutableStateOf(false) }
     var showManageHolidaysDialog by remember { mutableStateOf(false) }
+    var showNotificationSheet by remember { mutableStateOf(false) }
 
     var showAddEditWishSheet by remember { mutableStateOf(false) }
     var editingWish by remember { mutableStateOf<WishItem?>(null) }
@@ -121,6 +130,13 @@ fun WishListScreen(viewModel: WishListViewModel) {
                     }
                 },
                 actions = {
+                    IconButton(onClick = { showNotificationSheet = true }) {
+                        Icon(
+                            imageVector = Icons.Rounded.NotificationsActive,
+                            contentDescription = "Сповіщення"
+                        )
+                    }
+
                     IconButton(onClick = {
                         showSearchBar = !showSearchBar
                         if (!showSearchBar && state.searchQuery.isNotEmpty()) {
@@ -436,6 +452,31 @@ fun WishListScreen(viewModel: WishListViewModel) {
             onAddHoliday = {
                 showManageHolidaysDialog = false
                 showAddHolidayDialog = true
+            }
+        )
+    }
+
+    if (showNotificationSheet) {
+        val targetHoliday = state.activeHoliday ?: state.nearestHoliday
+        NotificationSettingsSheet(
+            targetHoliday = targetHoliday,
+            stats = state.stats,
+            onDismiss = { showNotificationSheet = false },
+            onTriggerNow = { holidayId ->
+                showNotificationSheet = false
+                WishReminderService.triggerNow(context, holidayId)
+                coroutineScope.launch {
+                    snackbarHostState.showSnackbar("Сповіщення надіслано через WishReminderService")
+                }
+            },
+            onScheduleDelay = { delaySeconds, holidayId ->
+                showNotificationSheet = false
+                WishReminderService.scheduleAfterDelay(context, delaySeconds, holidayId)
+                coroutineScope.launch {
+                    snackbarHostState.showSnackbar(
+                        "Сервіс запущено! Закрийте додаток — сповіщення прийде через $delaySeconds сек"
+                    )
+                }
             }
         )
     }

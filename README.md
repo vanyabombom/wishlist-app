@@ -16,6 +16,10 @@ Android-додаток на **Kotlin + Jetpack Compose (Material 3)** для п�
 | :---: | :---: | :---: |
 | ![Деталі пункту](screenshots/04_wish_detail_sheet.png) | ![Додати бажання](screenshots/05_add_wish_sheet.png) | ![Додати свято](screenshots/06_add_holiday_dialog.png) |
 
+| Меню сповіщень (через сервіс) | Сповіщення при закритому додатку |
+| :---: | :---: |
+| ![Налаштування сповіщень](screenshots/07_notification_settings.png) | ![Сповіщення в шторці](screenshots/08_notification_closed_app.png) |
+
 ---
 
 ## Основні можливості
@@ -29,6 +33,10 @@ Android-додаток на **Kotlin + Jetpack Compose (Material 3)** для п�
 - **Додавання та редагування пунктів (`AddEditWishSheet`):** валідація обов'язкових полів (назва, коректна числова вартість), вибір свята, пріоритету та зображення.
 - **Керування святами (`AddHolidayDialog`):** створення власних свят із вибором дати (`DatePickerDialog`), іконки та акцентного кольору картки.
 - **Пошук, сортування та фільтрація:** пошук за назвою/описом/магазином, сортування (за пріоритетом, ціною, новизною) та фільтр *«Лише активні»*.
+- **Сповіщення при закритому додатку (`WishReminderService` + `ReminderReceiver`):**
+  - Запуск нагадування негайно або із затримкою (5 / 30 сек) через Foreground `Service` (`foregroundServiceType="dataSync"`).
+  - Якщо додаток згорнути або закрити зі списку останніх (`onTaskRemoved`), резервний `AlarmManager` + `BroadcastReceiver` доставляє сповіщення зі списком активних бажань і залишком бюджету з SQLite.
+  - Натискання на сповіщення або кнопку *«Відкрити список»* відкриває додаток одразу на відповідному святі.
 
 ---
 
@@ -63,11 +71,16 @@ app/src/main/java/com/example/newproj/
 │   │   └── WishListRepository.kt
 │   └── storage/
 │       └── ImageStorageHelper.kt
+├── notification/
+│   ├── ReminderReceiver.kt
+│   ├── WishNotificationHelper.kt
+│   └── WishReminderService.kt
 ├── ui/
 │   ├── components/
 │   │   ├── AddEditWishSheet.kt
 │   │   ├── AddHolidayDialog.kt
 │   │   ├── NearestHolidayBanner.kt
+│   │   ├── NotificationSettingsSheet.kt
 │   │   ├── WishArtworkView.kt
 │   │   ├── WishDetailSheet.kt
 │   │   └── WishItemCard.kt
